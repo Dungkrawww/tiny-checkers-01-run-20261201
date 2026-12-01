@@ -13,18 +13,19 @@ for i in range(32):
    else:b.append(-1)
   else:a.append(-1);b.append(-1)
  NB.append(a);JP.append(b)
-PM=[5*(i//4)+(2 if i<4 else 0)+(3 if 2<=(i%4)*2+(i//4)%2<=5 else 0) for i in range(32)]
-PK=[int(6-abs((i%4)*2+(i//4)%2-3.5)-abs(i//4-3.5)) for i in range(32)]
-INF=100000;BUD=4000;N=[0];TT={};KL=[[0,0] for _ in range(64)]
+PM=[];PK=[];E=[[0]*32 for _ in range(5)]
+for i in range(32):
+ r=i//4;f=(i%4)*2+r%2;PM.append(5*r+(2 if i<4 else 0)+(3 if 2<=f<=5 else 0));PK.append(int(6-abs(f-3.5)-abs(r-3.5)));E[3][i]=100+PM[i];E[4][i]=140+PK[i];E[1][31-i]=-100-PM[i];E[0][31-i]=-140-PK[i]
+INF=100000;BUD=10000;N=[0];TT={};KL=[[0,0] for _ in range(64)]
 class A(Exception):pass
 def jm(b,s,i,p,o):
- k=abs(b[i])==2;g=0
+ k=b[i]*b[i]==4;g=0
  for d in range(4):
   if not k and((s>0 and d<2)or(s<0 and d>1)):continue
   m=NB[i][d];l=JP[i][d]
   if m>=0 and l>=0 and b[m]*s<0 and b[l]==0:
    g=1;v=b[m];q=b[i];b[i]=0;b[m]=0;b[l]=q
-   if abs(q)==1 and((s>0 and l>27)or(s<0 and l<4)):b[l]=2*s;o.append(p+[l])
+   if q*q==1 and((s>0 and l>27)or(s<0 and l<4)):b[l]=2*s;o.append(p+[l])
    else:jm(b,s,l,p+[l],o)
    b[i]=q;b[m]=v;b[l]=0
  if not g and len(p)>1:o.append(p)
@@ -37,7 +38,7 @@ def gn(b,s):
  for i,p in enumerate(b):
   if p*s>0:
    for d in range(4):
-    if abs(p)==1 and((s>0 and d<2)or(s<0 and d>1)):continue
+    if p*p==1 and((s>0 and d<2)or(s<0 and d>1)):continue
     j=NB[i][d]
     if j>=0 and b[j]==0:o.append([i,j])
  return o
@@ -47,32 +48,31 @@ def ap(b,m,s):
   q=MD[a][c]
   if q>=0:n[q]=0
  l=m[-1]
- if abs(p)==1 and((s>0 and l>27)or(s<0 and l<4)):p=2*s
+ if p*p==1 and((s>0 and l>27)or(s<0 and l<4)):p=2*s
  n[l]=p;return n
 def ev(b,s):
  t=0
  for i,p in enumerate(b):
-  if p:
-   j=i if p>0 else 31-i
-   t+=(100+PM[j] if abs(p)==1 else 140+PK[j])*(1 if p>0 else -1)
+  if p:t+=E[p+2][i]
  return t*s
 def ov(b,m,s,t,pl):
  v=0
  if t and m[0]==t[0] and m[-1]==t[-1]:v+=10000
  for a,c in zip(m,m[1:]):
   q=MD[a][c]
-  if q>=0:v+=100*abs(b[q])
- if abs(b[m[0]])==1 and((s>0 and m[-1]>27)or(s<0 and m[-1]<4)):v+=500
+  if q>=0:v+=50*b[q]*b[q]+50
+ if b[m[0]]*b[m[0]]==1 and((s>0 and m[-1]>27)or(s<0 and m[-1]<4)):v+=500
  if KL[pl][0]==m[0] and KL[pl][1]==m[1]:v+=200
  return v
 def qs(b,s,al,be,pl):
  N[0]+=1
  if N[0]>BUD:raise A
- ms=gn(b,s)
- if not ms:return -10000+pl
  t=ev(b,s)
  if t>=be:return be
  if t>al:al=t
+ if t+600<al:return al
+ ms=gn(b,s)
+ if not ms:return -10000+pl
  if abs(ms[0][0]//4-ms[0][1]//4)==2:
   for m in sorted(ms,key=lambda m:-ov(b,m,s,0,pl)):
    v=-qs(ap(b,m,s),-s,-be,-al,pl+1)
@@ -96,8 +96,10 @@ def sr(b,s,d,al,be,pl):
  for m in ms:
   v=-sr(ap(b,m,s),-s,d-1,-be,-al,pl+1)
   if v>bo:bo=v;bm=m
-  if bo>=be:fl=1;break
- if bm and abs(bm[0]//4-bm[1]//4)==1:KL[pl]=[bm[0],bm[1]]
+  if bo>=be:
+   fl=1
+   if abs(m[0]//4-m[1]//4)==1:KL[pl]=[m[0],m[1]]
+   break
  TT[key]=(d,0 if ao<bo<be else fl,bo,bm)
  return bo
 def rt(b,s,ms):
@@ -114,7 +116,7 @@ def rt(b,s,ms):
  except A:pass
  return bm
 def ps(p,body):
- q=Request(U+p,data=json.dumps(body).encode(),headers={"content-type":"application/json"})
+ q=Request(U+p,data=json.dumps(body).encode())
  try:
   with urlopen(q,timeout=30) as r:return json.load(r)
  except Exception as e:return {"_e":getattr(e,"code",str(e))}
